@@ -39,6 +39,7 @@ python -m uvicorn main:app --reload --port 8000
 Open:
 
 - Application: <http://127.0.0.1:8000>
+- Executive analytics dashboard: <http://127.0.0.1:8000/dashboard>
 - API documentation: <http://127.0.0.1:8000/docs>
 - Health check: <http://127.0.0.1:8000/api/health>
 
@@ -85,6 +86,7 @@ npm test
 
 - [Project plan](docs/PROJECT_PLAN.md)
 - [Team workflow](docs/TEAM_WORKFLOW.md)
+- [Dashboard data contract](docs/DASHBOARD_DATA_CONTRACT.md)
 - [Original-project attribution](docs/ATTRIBUTION.md)
 - [Contributing guide](CONTRIBUTING.md)
 
