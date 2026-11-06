@@ -1,0 +1,86 @@
+networks:
+  perimeter-net:
+    driver: bridge
+    internal: false
+  isolation-net:
+    driver: bridge
+    internal: true
+
+services:
+  # Layer 1 & 2: Reverse Proxy & WAF Bastion
+  edge-shield:
+    image: nginx:alpine-slim
+    container_name: omniprice-shield
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - perimeter-net
+    depends_on:
+      omniprice-core:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+
+  # Layer 3 & 4: Core Neural Engine (Sandboxed & Isolated)
+  omniprice-core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: omniprice-core
+    restart: always
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      WHATSAPP_GATEWAY: http://whatsapp-gateway:5001/send-message
+      DATABASE_PATH: /app/data/omnidata.db
+    volumes:
+      - omnidata:/app/data
+    networks:
+      - perimeter-net
+      - isolation-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1024m
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # Layer 5: WhatsApp Gateway (Internal Network Only)
+  whatsapp-gateway:
+    build:
+      context: ./whatsapp_gateway
+    container_name: omniprice-whatsapp
+    restart: always
+    volumes:
+      - whatsapp_auth:/app/auth_info_baileys
+    networks:
+      - isolation-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  omnidata:
+  whatsapp_auth:

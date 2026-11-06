@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, cite Omni Chain and the upstream projects listed in docs/ATTRIBUTION.md."
+authors:
+- family-names: "Sajith"
+  given-names: "Akul"
+title: "Omni Chain: Omnichannel Retail Analytics Platform"
+version: 0.1.0
+date-released: 2026-11-06
+url: "https://github.com/AkulSajith/omni-chain"
