@@ -1,0 +1,14 @@
+InvoiceNo,StockCode,Description,Quantity,InvoiceDate,UnitPrice,CustomerID,Country
+100001,10001,Test mug,2,2011-01-01T09:00:00,2.50,1,United Kingdom
+100001,10002,Test plate,1,2011-01-01T09:00:00,3.00,1,United Kingdom
+100001,10001,Test mug,2,2011-01-01T09:00:00,2.500,1,United Kingdom
+C100002,10001,Test mug,-1,2011-01-02T09:00:00,2.50,1,United Kingdom
+100003,10002,Test plate,1,2011-01-03T09:00:00,3.00,,United Kingdom
+100004,10001,,1,2011-01-04T09:00:00,0,2,United Kingdom
+100005,10001,Test mug,-2,2011-01-05T09:00:00,2.50,,United Kingdom
+100006,POST,Test postage,1,2011-01-06T09:00:00,1.25,2,United Kingdom
+100007,10001,Test mug,1,2011-01-07T09:00:00,-1,2,United Kingdom
+100008,10001,Test mug,0,2011-01-08T09:00:00,2.50,2,United Kingdom
+100009,10001,Test mug,1,not-a-date,2.50,2,United Kingdom
+100010,10001,Test mug,1,2011-01-10T09:00:00,2.50,2,United Kingdom
+100010,10002,Test plate,1,2011-01-10T09:00:00,3.00,3,United Kingdom

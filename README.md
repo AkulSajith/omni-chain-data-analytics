@@ -83,6 +83,8 @@ npm test
 
 ## Project documents
 
+- [Free local retail data pipeline](docs/DATA_PIPELINE.md)
+- [Retail data dictionary and warehouse contract](docs/DATA_DICTIONARY.md)
 - [Project plan](docs/PROJECT_PLAN.md)
 - [Team workflow](docs/TEAM_WORKFLOW.md)
 - [Original-project attribution](docs/ATTRIBUTION.md)
