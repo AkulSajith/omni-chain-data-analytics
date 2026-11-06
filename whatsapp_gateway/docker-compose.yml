@@ -1,0 +1,16 @@
+services:
+  whatsapp-gateway:
+    build: .
+    ports:
+      - "5001:5001"
+    volumes:
+      - whatsapp_auth:/app/auth_info_baileys
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  whatsapp_auth:

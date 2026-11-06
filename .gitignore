@@ -211,6 +211,16 @@ tempCodeRunnerFile.py
 # PyPI configuration file
 .pypirc
 
+# Omni Chain local/runtime data
+data/*
+!data/.gitkeep
+*.db
+*.db-shm
+*.db-wal
+whatsapp_gateway/auth_info_baileys/
+whatsapp_gateway/node_modules/
+.DS_Store
+
 # Marimo
 marimo/_static/
 marimo/_lsp/
