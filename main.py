@@ -29,6 +29,7 @@ import httpx
 from pydantic import BaseModel, field_validator
 
 from core.ai_parser import extract_product_with_llm
+from dashboard import router as dashboard_router
 
 # =====================================================================
 # Logging Configuration
@@ -610,6 +611,7 @@ class EnterpriseWAFMiddleware(BaseHTTPMiddleware):
 
 
 app = FastAPI(title="OmniPrice Neural Engine", lifespan=lifespan)
+app.include_router(dashboard_router)
 
 app.add_middleware(EnterpriseWAFMiddleware)
 app.add_middleware(
@@ -633,6 +635,12 @@ async def serve_index():
         if idx.exists()
         else JSONResponse({"status": "active", "engine": "OmniPrice Production Engine"})
     )
+
+
+@app.get("/dashboard", include_in_schema=False)
+async def serve_dashboard():
+    dashboard = STATIC_DIR / "dashboard.html"
+    return FileResponse(str(dashboard))
 
 
 @app.get("/api/health", include_in_schema=False)
