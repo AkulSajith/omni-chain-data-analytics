@@ -43,9 +43,10 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       WHATSAPP_GATEWAY: http://whatsapp-gateway:5001/send-message
       DATABASE_PATH: /app/data/omnidata.db
-      DASHBOARD_TRANSACTIONS_PATH: /app/data/runs/full/curated/transactions.csv
+      DASHBOARD_TRANSACTIONS_PATH: /app/data/runs/hm/curated/transactions.csv
       DASHBOARD_ASSOCIATIONS_PATH: /app/data/analytics/association_rules.json
-      DASHBOARD_CURRENCY: GBP
+      DASHBOARD_CURRENCY: ""
+      DASHBOARD_VALUE_UNIT: normalized price units
     volumes:
       - omnidata:/app/data
       - ./data/runs:/app/data/runs:ro

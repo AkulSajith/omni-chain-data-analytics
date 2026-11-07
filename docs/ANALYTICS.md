@@ -1,71 +1,54 @@
 # Retail analytics methods
 
-The analytics commands consume the pipeline's curated positive-sales export. Run
-them from the repository root after creating `data/runs/full/curated/transactions.csv`:
+The analytics commands consume the H&M adapter's curated transaction CSV. Follow
+the data-access and local-only instructions in [DATA_PIPELINE.md](DATA_PIPELINE.md).
 
 ```powershell
-python -m analytics.customer --input data/runs/full/curated/transactions.csv --output data/analytics/customer_rfm.csv --assumed-future-months 12
-python -m analytics.basket --input data/runs/full/curated/transactions.csv --output data/analytics/association_rules.json
+python -m analytics.customer --input data/runs/hm/curated/transactions.csv --output data/analytics/customer_rfm.csv --assumed-future-months 12 --currency "" --value-unit "normalized price units"
+python -m analytics.basket --input data/runs/hm/curated/transactions.csv --output data/analytics/association_rules.json
 ```
 
-Outputs remain under ignored `data/` paths and must not be committed. The customer
-command also writes `customer_rfm.summary.json`; the basket command writes
-`association_rules.summary.json` with the sample counts and thresholds. Customer IDs
-are source identifiers; do not publish customer-level rows in the project report.
+Outputs remain under ignored `data/` paths and must not be committed. Customer IDs
+are source identifiers; do not publish customer-level rows. Review Kaggle terms
+before sharing any data-derived artifacts.
 
 ## RFM and customer value scenario
 
-`analytics.customer` aggregates at customer level. Recency is calendar days since
-the last positive-sales invoice as of the selected reference date. If `--as-of` is
-omitted, it is the day after the latest transaction date in the file. Frequency is
-the count of distinct invoices, and monetary value is the exact `Decimal` sum of
-positive `line_revenue` values. Rows with blank customer IDs are excluded from the
-customer table and counted in the printed summary. It also excludes rows marked
-ineligible or as cancellations. The positive-sales monetary value can still include
-nonstandard product-code lines such as postage; it is not merchandise-only revenue.
+`analytics.customer` aggregates by source customer ID. Recency is calendar days
+since the last observed item row. Frequency counts distinct customer-date-channel
+basket proxies because the source has no receipt IDs. Monetary value is the sum of
+normalized price values, not currency, revenue, or profit. The optional
+`ltv_scenario_sales` is only historical average monthly normalized price value
+multiplied by an assumed future-month count. It is not predicted lifetime value.
+The source provides no disclosed currency, margin, acquisition cost, churn
+probability, discount rate, or return reconciliation.
 
-Each metric receives a relative 1–5 score using the midpoint percentile rank of
-the value among customers. Recency is reverse-scored so smaller day counts score
-higher. Tied values receive the same score. The segment labels use fixed rules over
-recency and frequency scores: Champions, Loyal customers, Potential loyalists, New
-customers, At risk, Hibernating, Needs attention, or Regular customers. They are
-descriptive heuristics, not learned behavioral classes.
-
-The CSV includes `ltv_scenario_sales`, calculated as historical monthly positive
-sales since the customer's first observed month multiplied by the required
-`--assumed-future-months` value. For example, `12` means “what if that observed
-monthly sales pace continued for 12 more months?” It is not a predicted lifetime
-value. The source has no margin, acquisition cost, churn probability, discount rate,
-or reconciled returns, so this output is not profit, CLV, or a retention forecast.
-Use the printed summary and this limitation in any presentation.
+Each RFM metric receives a relative 1–5 score using midpoint percentile ranks.
+Recency is reverse-scored; tied values receive the same score. Segment labels are
+fixed heuristics, not learned behavioral classes.
 
 ## Pairwise basket analysis
 
-`analytics.basket` treats each distinct invoice as one transaction and counts each
-product at most once per invoice. By default, it excludes nonstandard product codes
-using the pipeline's `nonstandard_code` flag; when that column is absent it applies
-the documented five-digit-plus-optional-letters syntax. This is only a syntax filter,
-not a product classifier. Use `--include-nonstandard` for a sensitivity run and
-explain any fees or adjustments that remain.
+`analytics.basket` counts each product at most once per basket proxy. Since a basket
+is keyed by customer, date, and channel rather than an actual order, different
+receipts can be combined and the resulting association rules are approximate. They
+are co-occurrence measures, not recommendation quality, causation, substitution,
+or future demand.
 
-It mines frequent pairs (Apriori itemsets of size two) and emits both directions
-of a rule when they meet thresholds. The default minimum support is 0.5% of eligible
-invoices, minimum confidence 20%, and minimum lift 1.0. Metrics are:
+The algorithm mines pairs (itemsets of size two) and emits both directions when
+they meet thresholds. Default minimum support is 0.5%, confidence 20%, and lift 1.0.
 
-- `support(A → B) = invoices containing A and B / eligible invoices`
-- `confidence(A → B) = invoices containing A and B / invoices containing A`
+- `support(A → B) = baskets containing A and B / eligible baskets`
+- `confidence(A → B) = baskets containing A and B / baskets containing A`
 - `lift(A → B) = confidence(A → B) / support(B)`
 
-Rules are sorted by lift, confidence, and support, then written as a JSON list at
-`data/analytics/association_rules.json`, which the dashboard can read directly.
-Lift and co-occurrence do not show causation, recommendation quality, substitution,
-or current demand. Basket completeness is also limited by the pipeline's documented
-deduplication and row-rejection decisions.
+Rules are sorted by lift, confidence, and support, then written to
+`data/analytics/association_rules.json` for the dashboard.
 
 ## Dataset limits
 
-The selected UCI Online Retail source is one UK online retailer's historical
-2010–2011 invoice data in GBP. It has no POS, store, or per-line sales-channel field,
-and no authoritative product-category field. These analyses therefore do not
-measure omnichannel performance, category performance, contemporary retail demand,
-profitability, or customer lifetime value.
+H&M supplies real in-store and online channel labels and article product groups,
+which allow channel/category comparisons for H&M's historical fashion transactions.
+It is a single retailer and category taxonomy. Prices are normalized with no
+currency; no profit, geographic store attributes, quantity, receipt ID, or returns
+are available. Conclusions must stay within these limits.

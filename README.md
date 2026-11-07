@@ -45,24 +45,31 @@ Open:
 
 API keys are optional for startup. A missing key must never be replaced by fabricated analytical results.
 
-## Build the local retail dataset
+## Build the local omnichannel dataset
 
-The dashboard starts with an empty state until the approved UCI workbook is downloaded
-and processed. The pipeline uses local files and free software; it does not upload
-customer-level data. From the repository root:
+The selected source is H&M's Kaggle retail dataset, with in-store and online channels
+and product groups from article metadata. Kaggle access requires accepting its
+academic-use terms. Each teammate must access the source according to those terms;
+keep source files and all derived data local. See
+[docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) before downloading it.
+
+Download `transactions_train.csv` and `articles.csv` from Kaggle into `data/raw/hm/`,
+then run the adapter and analytics locally:
 
 ```powershell
-python -m pipeline.download
-python -m pipeline.retail --input data/raw/Online Retail.xlsx --output data/runs/full
-python -m analytics.customer --input data/runs/full/curated/transactions.csv --output data/analytics/customer_rfm.csv --assumed-future-months 12
-python -m analytics.basket --input data/runs/full/curated/transactions.csv --output data/analytics/association_rules.json
+python -m pipeline.hm_retail --transactions data/raw/hm/transactions_train.csv --articles data/raw/hm/articles.csv --output data/runs/hm
+python -m analytics.customer --input data/runs/hm/curated/transactions.csv --output data/analytics/customer_rfm.csv --assumed-future-months 12 --currency "" --value-unit "normalized price units"
+python -m analytics.basket --input data/runs/hm/curated/transactions.csv --output data/analytics/association_rules.json
 ```
 
-The sample `--assumed-future-months 12` value is an explicit scenario assumption,
-not a learned retention estimate. See the pipeline and analytics docs before using
-results in the report. Restart the API after changing `.env`. For Docker, run the
-pipeline on the host first; Compose mounts only the generated run and analytics
-directories into the API container as read-only data.
+The source's price values have no disclosed currency, so the dashboard uses a
+normalized sales index. The transaction file lacks actual receipt IDs and quantities;
+the adapter creates customer-date-channel basket proxies and assumes one item per
+row. RFM and basket findings must describe these limits. The sample future-month
+multiplier is a scenario, not predicted customer lifetime value. For Docker, run the
+pipeline on the host first; Compose mounts generated data directories read-only.
+The earlier UCI ingestion code remains available for reproducibility, but that
+single online-only source cannot support omnichannel comparison.
 
 ## WhatsApp gateway
 

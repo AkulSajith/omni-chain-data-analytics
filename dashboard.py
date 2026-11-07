@@ -22,7 +22,8 @@ TRANSACTIONS_PATH = Path(
 ASSOCIATIONS_PATH = Path(
     os.getenv("DASHBOARD_ASSOCIATIONS_PATH", str(BASE_DIR / "data" / "analytics" / "association_rules.json"))
 )
-CURRENCY = os.getenv("DASHBOARD_CURRENCY", "INR").strip().upper()
+CURRENCY = os.getenv("DASHBOARD_CURRENCY", "").strip().upper() or None
+VALUE_UNIT = os.getenv("DASHBOARD_VALUE_UNIT", "normalized price units").strip() or (CURRENCY or "value units")
 REQUIRED_COLUMNS = {
     "order_id",
     "customer_id",
@@ -163,6 +164,7 @@ def build_dashboard_summary(
         "status": "ready",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "currency": CURRENCY,
+        "value_unit": VALUE_UNIT,
         "filters": {
             "start_date": start_date.isoformat() if start_date else None,
             "end_date": end_date.isoformat() if end_date else None,
