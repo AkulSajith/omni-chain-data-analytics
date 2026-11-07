@@ -54,27 +54,27 @@
         <div id="notice" class="notice" role="status" hidden></div>
 
         <section class="kpi-grid" aria-label="Key performance indicators">
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon teal">£</span><span class="kpi-caption">SALES VALUE</span><span class="kpi-more">···</span></div><strong id="kpi-revenue" class="kpi-value">—</strong><small>Positive invoiced value before returns</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon violet">▤</span><span class="kpi-caption">ORDERS</span><span class="kpi-more">···</span></div><strong id="kpi-orders" class="kpi-value">—</strong><small>Distinct order IDs</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon amber">▱</span><span class="kpi-caption">UNITS SOLD</span><span class="kpi-more">···</span></div><strong id="kpi-units" class="kpi-value">—</strong><small>Positive-sale units before returns</small></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon teal">▥</span><span class="kpi-caption">SALES INDEX</span><span class="kpi-more">···</span></div><strong id="kpi-revenue" class="kpi-value">—</strong><small>Sum of H&amp;M normalized item prices; not currency</small></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon violet">▤</span><span class="kpi-caption">BASKETS (PROXY)</span><span class="kpi-more">···</span></div><strong id="kpi-orders" class="kpi-value">—</strong><small>Customer-day-channel groups, not receipt IDs</small></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon amber">▱</span><span class="kpi-caption">ITEM ROWS</span><span class="kpi-more">···</span></div><strong id="kpi-units" class="kpi-value">—</strong><small>One item assumed per source row</small></article>
           <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon blue">◎</span><span class="kpi-caption">CUSTOMERS</span><span class="kpi-more">···</span></div><strong id="kpi-customers" class="kpi-value">—</strong><small>Distinct customer IDs</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon pink">↗</span><span class="kpi-caption">AVERAGE ORDER</span><span class="kpi-more">···</span></div><strong id="kpi-aov" class="kpi-value">—</strong><small>Revenue divided by orders</small></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon pink">↗</span><span class="kpi-caption">AVERAGE BASKET (PROXY)</span><span class="kpi-more">···</span></div><strong id="kpi-aov" class="kpi-value">—</strong><small>Sales index divided by proxy baskets</small></article>
         </section>
 
         <section class="chart-grid" id="performance">
           <article class="panel revenue-panel">
-            <div class="panel-heading"><div><h2>Revenue trend</h2><p>Daily revenue in the selected period</p></div><span class="panel-chip">DAILY</span></div>
+            <div class="panel-heading"><div><h2>Sales index trend</h2><p>Daily sum of normalized item price values</p></div><span class="panel-chip">DAILY</span></div>
             <div id="revenue-chart" class="chart-area"><div class="chart-empty">Waiting for curated transaction data</div></div>
           </article>
           <article class="panel category-panel">
-            <div class="panel-heading"><div><h2>Category performance</h2><p>Revenue contribution by category</p></div><button class="icon-button" aria-label="Category chart information" title="Calculated from filtered line items">i</button></div>
+            <div class="panel-heading"><div><h2>Category performance</h2><p>Sales index by H&amp;M product group</p></div><button class="icon-button" aria-label="Category chart information" title="Category comes from article metadata">i</button></div>
             <div id="category-chart" class="category-list"><div class="chart-empty">Waiting for curated transaction data</div></div>
           </article>
         </section>
 
         <section class="lower-grid">
           <article class="panel channel-panel" id="customers">
-            <div class="panel-heading"><div><h2>Channel mix</h2><p>Revenue and order count by channel</p></div></div>
+            <div class="panel-heading"><div><h2>Channel mix</h2><p>Sales index and proxy basket count by channel</p></div></div>
             <div id="channel-table" class="table-wrap"><div class="chart-empty">Waiting for curated transaction data</div></div>
           </article>
           <article class="panel basket-panel" id="baskets">

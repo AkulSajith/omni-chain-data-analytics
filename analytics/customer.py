@@ -87,7 +87,8 @@ def calculate_rfm(
     *,
     as_of: date | None,
     assumed_future_months: int,
-    currency: str = "GBP",
+    currency: str | None = "GBP",
+    value_unit: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Aggregate positive sales by customer and return transparent scenario metrics."""
     if assumed_future_months <= 0:
@@ -165,7 +166,8 @@ def calculate_rfm(
             {
                 "customer_id": customer_id,
                 "as_of": reference_date.isoformat(),
-                "currency": currency.upper(),
+                "currency": currency.upper() if currency else None,
+                "value_unit": value_unit or (currency.upper() if currency else "value units"),
                 "recency_days": (reference_date - last_date).days,
                 "frequency_orders": len(orders),
                 "monetary_sales": monetary,
@@ -201,7 +203,8 @@ def calculate_rfm(
     segment_counts = Counter(record["segment"] for record in records)
     summary = {
         "as_of": reference_date.isoformat(),
-        "currency": currency.upper(),
+        "currency": currency.upper() if currency else None,
+        "value_unit": value_unit or (currency.upper() if currency else "value units"),
         "customer_count": len(records),
         "input_line_count": input_rows,
         "missing_customer_line_count": missing_customer_rows,
@@ -224,17 +227,20 @@ def main() -> None:
     parser.add_argument("--as-of", type=date.fromisoformat, help="RFM reference date in YYYY-MM-DD format")
     parser.add_argument("--assumed-future-months", type=int, required=True, help="Explicit horizon for the scenario")
     parser.add_argument("--currency", default="GBP", help="ISO 4217 currency code for the source data")
+    parser.add_argument("--value-unit", help="Unit label when values are not currency, such as normalized price units")
     args = parser.parse_args()
     rows, summary = calculate_rfm(
         args.input,
         as_of=args.as_of,
         assumed_future_months=args.assumed_future_months,
-        currency=args.currency,
+        currency=args.currency or None,
+        value_unit=args.value_unit,
     )
     fieldnames = [
         "customer_id",
         "as_of",
         "currency",
+        "value_unit",
         "recency_days",
         "frequency_orders",
         "monetary_sales",

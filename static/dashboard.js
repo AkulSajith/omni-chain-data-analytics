@@ -1,6 +1,8 @@
 const number = new Intl.NumberFormat("en-IN");
-let currencyCode = "INR";
+let currencyCode = "";
+let valueUnit = "";
 function money(value) {
+  if (!currencyCode) return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }).format(value || 0)} ${valueUnit}`.trim();
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: currencyCode, maximumFractionDigits: 0 }).format(value || 0);
 }
 const fields = {
@@ -68,7 +70,7 @@ function renderRevenue(series) {
     const dateLabel = String(row.date).slice(5);
     return `<g><title>${escapeHtml(row.date)}: ${escapeHtml(money(amount))}</title><rect class="revenue-bar" x="${x}" y="${y}" width="${barWidth}" height="${Math.max(barHeight, 1)}" rx="4"/><text class="axis-text" text-anchor="middle" x="${x + barWidth / 2}" y="${height - 7}">${escapeHtml(dateLabel)}</text></g>`;
   }).join("");
-  root.innerHTML = `<svg class="revenue-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily revenue bar chart">${horizontal}${bars}</svg>`;
+  root.innerHTML = `<svg class="revenue-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily sales index bar chart">${horizontal}${bars}</svg>`;
 }
 
 function renderCategories(rows) {
@@ -91,7 +93,7 @@ function renderChannels(rows) {
     root.innerHTML = '<div class="chart-empty">Channel data is unavailable for this selection.</div>';
     return;
   }
-  root.innerHTML = `<table class="channel-table"><thead><tr><th>CHANNEL</th><th>REVENUE</th><th>ORDERS</th></tr></thead><tbody>${rows.map((row) => `<tr><td><span class="channel-name"><i class="channel-dot"></i>${escapeHtml(row.channel)}</span></td><td>${escapeHtml(money(row.revenue))}</td><td>${escapeHtml(number.format(row.orders || 0))}</td></tr>`).join("")}</tbody></table>`;
+  root.innerHTML = `<table class="channel-table"><thead><tr><th>CHANNEL</th><th>SALES INDEX</th><th>BASKETS (PROXY)</th></tr></thead><tbody>${rows.map((row) => `<tr><td><span class="channel-name"><i class="channel-dot"></i>${escapeHtml(row.channel)}</span></td><td>${escapeHtml(money(row.revenue))}</td><td>${escapeHtml(number.format(row.orders || 0))}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderRules(rules) {
@@ -127,7 +129,8 @@ async function loadDashboard() {
     const response = await fetch(`/api/dashboard/summary?${params.toString()}`, { headers: { Accept: "application/json" } });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail || "Dashboard data could not be loaded.");
-    currencyCode = payload.currency || "INR";
+    currencyCode = payload.currency || "";
+    valueUnit = payload.value_unit || "value units";
     renderKpis(payload.kpis || {});
     renderRevenue(payload.revenue_series || []);
     renderCategories(payload.category_performance || []);
