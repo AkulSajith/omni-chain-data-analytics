@@ -22,8 +22,9 @@ perform exchange-rate conversion. The data pipeline should export UTF-8 CSV with
 | `line_revenue` | Optional cleaned line revenue; if absent, the dashboard calculates `quantity × unit_price` |
 
 The pipeline owns cancellation handling, returns, currency normalization, deduplication, privacy treatment and
-the meaning of each exported field. All prices in a report must use the configured currency. The dashboard does
-not infer a missing channel or customer value.
+the meaning of each exported field. The UCI pipeline's curated CSV contains positive invoiced sales before returns,
+not net revenue, profit or reconciled accounting sales. The dashboard labels this measure as sales value. All prices
+in a report must use the configured currency. The dashboard does not infer a missing channel or customer value.
 
 ## Query filters
 
@@ -34,6 +35,8 @@ invalid, the API returns HTTP 503 with an explanatory message; the dashboard sho
 The response includes KPIs, daily revenue, category performance, channel performance, available filter options,
 association rules and a forecast state. Orders are distinct `order_id` values; average order value is revenue
 divided by distinct orders. Customers are distinct non-empty `customer_id` values in the filtered rows.
+The approved UCI source contains no category or channel values, so its dashboard category/channel breakdowns must
+be treated as unavailable rather than as measured omnichannel or merchandise segments.
 
 ## Basket analysis
 

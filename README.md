@@ -45,6 +45,25 @@ Open:
 
 API keys are optional for startup. A missing key must never be replaced by fabricated analytical results.
 
+## Build the local retail dataset
+
+The dashboard starts with an empty state until the approved UCI workbook is downloaded
+and processed. The pipeline uses local files and free software; it does not upload
+customer-level data. From the repository root:
+
+```powershell
+python -m pipeline.download
+python -m pipeline.retail --input data/raw/Online Retail.xlsx --output data/runs/full
+python -m analytics.customer --input data/runs/full/curated/transactions.csv --output data/analytics/customer_rfm.csv --assumed-future-months 12
+python -m analytics.basket --input data/runs/full/curated/transactions.csv --output data/analytics/association_rules.json
+```
+
+The sample `--assumed-future-months 12` value is an explicit scenario assumption,
+not a learned retention estimate. See the pipeline and analytics docs before using
+results in the report. Restart the API after changing `.env`. For Docker, run the
+pipeline on the host first; Compose mounts only the generated run and analytics
+directories into the API container as read-only data.
+
 ## WhatsApp gateway
 
 WhatsApp is optional during analytics development.
@@ -84,6 +103,8 @@ npm test
 
 ## Project documents
 
+- [Free local retail data pipeline](docs/DATA_PIPELINE.md)
+- [Retail data dictionary and warehouse contract](docs/DATA_DICTIONARY.md)
 - [Project plan](docs/PROJECT_PLAN.md)
 - [Team workflow](docs/TEAM_WORKFLOW.md)
 - [Dashboard data contract](docs/DASHBOARD_DATA_CONTRACT.md)
