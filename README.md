@@ -87,6 +87,7 @@ npm test
 - [Project plan](docs/PROJECT_PLAN.md)
 - [Team workflow](docs/TEAM_WORKFLOW.md)
 - [Dashboard data contract](docs/DASHBOARD_DATA_CONTRACT.md)
+- [Retail analytics methods and assumptions](docs/ANALYTICS.md)
 - [Original-project attribution](docs/ATTRIBUTION.md)
 - [Contributing guide](CONTRIBUTING.md)
 
