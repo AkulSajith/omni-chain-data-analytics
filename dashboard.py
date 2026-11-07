@@ -5,6 +5,7 @@ import json
 import os
 from collections import defaultdict
 from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -74,13 +75,17 @@ def build_dashboard_summary(
             detail="Curated transaction data is not available yet. Run the data pipeline first.",
         )
 
-    revenue = 0.0
+    revenue = Decimal("0")
     units = 0
     orders: set[str] = set()
     customers: set[str] = set()
-    dates: dict[str, dict[str, float | int]] = defaultdict(lambda: {"revenue": 0.0, "orders": 0})
-    category_totals: dict[str, dict[str, float | int]] = defaultdict(lambda: {"revenue": 0.0, "units": 0})
-    channel_totals: dict[str, dict[str, float | int]] = defaultdict(lambda: {"revenue": 0.0, "orders": 0})
+    dates: dict[str, dict[str, Decimal | int]] = defaultdict(lambda: {"revenue": Decimal("0"), "orders": 0})
+    category_totals: dict[str, dict[str, Decimal | int]] = defaultdict(
+        lambda: {"revenue": Decimal("0"), "units": 0}
+    )
+    channel_totals: dict[str, dict[str, Decimal | int]] = defaultdict(
+        lambda: {"revenue": Decimal("0"), "orders": 0}
+    )
     category_orders: dict[str, set[str]] = defaultdict(set)
     channel_orders: dict[str, set[str]] = defaultdict(set)
     available_channels: set[str] = set()
@@ -117,8 +122,10 @@ def build_dashboard_summary(
                 order_id = (row.get("order_id") or "").strip()
                 customer_id = (row.get("customer_id") or "").strip()
                 quantity = int(row["quantity"])
-                unit_price = float(row["unit_price"])
-                line_revenue = float(row.get("line_revenue") or quantity * unit_price)
+                unit_price = Decimal(row["unit_price"])
+                line_revenue = Decimal(row["line_revenue"]) if row.get("line_revenue") else quantity * unit_price
+                if not unit_price.is_finite() or not line_revenue.is_finite():
+                    raise ValueError("Transaction amounts must be finite decimals.")
 
                 revenue += line_revenue
                 units += quantity
@@ -134,15 +141,15 @@ def build_dashboard_summary(
                 if customer_id:
                     customers.add(customer_id)
 
-                dates[row_date.isoformat()]["revenue"] = float(dates[row_date.isoformat()]["revenue"]) + line_revenue
+                dates[row_date.isoformat()]["revenue"] = dates[row_date.isoformat()]["revenue"] + line_revenue
                 category_totals[row_category]["revenue"] = (
-                    float(category_totals[row_category]["revenue"]) + line_revenue
+                    category_totals[row_category]["revenue"] + line_revenue
                 )
                 category_totals[row_category]["units"] = int(category_totals[row_category]["units"]) + quantity
-                channel_totals[row_channel]["revenue"] = float(channel_totals[row_channel]["revenue"]) + line_revenue
+                channel_totals[row_channel]["revenue"] = channel_totals[row_channel]["revenue"] + line_revenue
     except HTTPException:
         raise
-    except (OSError, csv.Error, ValueError, TypeError) as exc:
+    except (OSError, csv.Error, ValueError, TypeError, InvalidOperation) as exc:
         raise HTTPException(status_code=503, detail="Curated transaction data could not be read or parsed.") from exc
 
     for name, bucket in category_totals.items():
@@ -167,21 +174,32 @@ def build_dashboard_summary(
             "categories": sorted(available_categories),
         },
         "kpis": {
-            "revenue": round(revenue, 2),
+            "revenue": float(revenue.quantize(Decimal("0.01"))),
             "orders": total_orders,
             "units": units,
             "customers": len(customers),
-            "average_order_value": round(revenue / total_orders, 2) if total_orders else 0,
+            "average_order_value": float((revenue / total_orders).quantize(Decimal("0.01"))) if total_orders else 0,
         },
         "revenue_series": [
-            {"date": day, "revenue": round(float(values["revenue"]), 2), "orders": int(values["orders"])}
+            {"date": day, "revenue": float(values["revenue"].quantize(Decimal("0.01"))), "orders": int(values["orders"])}
             for day, values in sorted(dates.items())
         ],
         "category_performance": [
-            {"category": name, **values} for name, values in sorted(category_totals.items(), key=lambda item: -float(item[1]["revenue"]))
+            {
+                "category": name,
+                "revenue": float(values["revenue"].quantize(Decimal("0.01"))),
+                "units": values["units"],
+                "orders": len(category_orders[name]),
+            }
+            for name, values in sorted(category_totals.items(), key=lambda item: -item[1]["revenue"])
         ],
         "channel_performance": [
-            {"channel": name, **values} for name, values in sorted(channel_totals.items(), key=lambda item: -float(item[1]["revenue"]))
+            {
+                "channel": name,
+                "revenue": float(values["revenue"].quantize(Decimal("0.01"))),
+                "orders": len(channel_orders[name]),
+            }
+            for name, values in sorted(channel_totals.items(), key=lambda item: -item[1]["revenue"])
         ],
         "association_rules": rules[:10],
         "forecast": {"status": "not_available", "message": "No evaluated forecast has been published yet."},

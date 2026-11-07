@@ -131,7 +131,7 @@ authenticate arbitrary files as UCI. Check the manifest's source checksum.
   sales, nonstandard product codes and valid outliers. The signed fact export
   includes negative adjustments/cancellations and zero-price records.
 
-## Handoff to Pranav and Varun
+## Handoff to analytics and dashboard
 
 See [DATA_DICTIONARY.md](DATA_DICTIONARY.md) for grains, keys and fields.
 Pranav should explicitly choose signed facts or positive sales and document any
@@ -139,19 +139,20 @@ further filters. Customer analysis must exclude blank customer IDs, not convert
 them into one customer. No segmentation, LTV, basket rules or forecasts are built
 by this pipeline.
 
-The sales CSV follows the existing unmerged `varun-dashboard` branch's
-`docs/DASHBOARD_DATA_CONTRACT.md` (inspected at commit `7285133`). Configure its
-existing integration after that dashboard is merged:
+The sales CSV follows the dashboard contract in
+[`DASHBOARD_DATA_CONTRACT.md`](DASHBOARD_DATA_CONTRACT.md). The dashboard is available
+on `main`; its default local configuration points at the full pipeline export and
+the analytics association-rules output. For an alternate run directory, configure:
 
 ```powershell
 $env:DASHBOARD_TRANSACTIONS_PATH = "data/runs/full/curated/transactions.csv"
 $env:DASHBOARD_CURRENCY = "GBP"
 ```
 
-The dashboard's default INR must not be used for this GBP dataset. Its displayed
-revenue must be described as positive sales before returns when this export is used.
-Category/channel will display as Uncategorized/Unspecified; those are unavailable
-labels, not measured segments. The pipeline does not modify the dashboard or its API.
+The source currency is GBP. The dashboard labels the measure as positive invoiced
+sales value before returns. Category/channel remain blank in this source and must not
+be reported as actual category or omnichannel comparisons; the dashboard displays
+explicit unavailable-value labels. The pipeline does not infer them.
 
 ## Verification
 

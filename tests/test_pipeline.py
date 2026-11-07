@@ -7,6 +7,7 @@ import pytest
 
 from pipeline.download import download
 from pipeline.retail import SOURCE_COLUMNS, normalize, run
+from dashboard import build_dashboard_summary
 
 FIXTURE = Path(__file__).parent / 'fixtures' / 'retail_synthetic.csv'
 
@@ -65,6 +66,28 @@ def test_fixture_reconciles_sales_returns_duplicates_and_rejections(tmp_path):
         rows = list(csv.DictReader(handle))
     assert all(row['category'] == row['channel'] == '' for row in rows)
     assert sum(not row['customer_id'] for row in rows) == 1
+
+
+def test_curated_pipeline_export_is_consumable_by_dashboard(tmp_path):
+    output = tmp_path / 'run'
+    run(FIXTURE, output, fixture=True)
+
+    summary = build_dashboard_summary(
+        output / 'curated' / 'transactions.csv',
+        tmp_path / 'missing-rules.json',
+    )
+
+    assert summary['kpis'] == {
+        'revenue': 12.25,
+        'orders': 3,
+        'units': 5,
+        'customers': 2,
+        'average_order_value': 4.08,
+    }
+    assert summary['available_filters'] == {
+        'channels': ['Unspecified'],
+        'categories': ['Uncategorized'],
+    }
 
 
 def test_runs_are_reproducible_and_existing_output_is_preserved(tmp_path):
