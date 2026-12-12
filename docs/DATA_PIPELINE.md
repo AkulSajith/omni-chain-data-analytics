@@ -64,8 +64,14 @@ root, generate analytics and start the dashboard:
 ```powershell
 python -m analytics.customer --input data/runs/hm/curated/transactions.csv --output data/analytics/customer_rfm.csv --assumed-future-months 12 --currency "" --value-unit "normalized price units"
 python -m analytics.basket --input data/runs/hm/curated/transactions.csv --output data/analytics/association_rules.json
+python -m dashboard_index --transactions data/runs/hm/curated/transactions.csv --index data/analytics/dashboard_date_index.json
 python -m uvicorn main:app --reload --port 8000
 ```
+
+The date index is a small local file that lets the dashboard seek directly to the
+selected date range instead of scanning the full curated CSV on every Apply click.
+Rebuild it whenever the curated transaction file changes. It stays under `data/`
+and must not be committed.
 
 The future-month multiplier is only a what-if scenario on historical normalized
 price sums, not predicted lifetime value. Basket rules use customer-date-channel

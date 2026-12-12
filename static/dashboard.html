@@ -3,46 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Omni Chain executive retail analytics dashboard" />
-    <title>Retail Analytics | Omni Chain</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/dashboard.css" />
+    <meta name="description" content="Omni Chain retail channel and customer analytics" />
+    <title>Retail report | Omni Chain</title>
+    <link rel="stylesheet" href="/static/dashboard.css?v=4" />
   </head>
   <body>
     <div class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="/dashboard" aria-label="Omni Chain dashboard home">
-          <span class="brand-mark">O</span>
-          <span><strong>omni<span>chain</span></strong><small>RETAIL INTELLIGENCE</small></span>
+          <span class="brand-mark" aria-hidden="true">OC</span>
+          <span><strong>omni chain</strong><small>RETAIL ANALYTICS</small></span>
         </a>
         <div class="nav-label">WORKSPACE</div>
         <nav aria-label="Main navigation">
-          <a class="nav-item active" href="/dashboard"><span class="nav-icon">▦</span> Overview</a>
-          <a class="nav-item" href="#performance"><span class="nav-icon">◫</span> Performance</a>
-          <a class="nav-item" href="#customers"><span class="nav-icon">◎</span> Customers</a>
-          <a class="nav-item" href="#baskets"><span class="nav-icon">⌘</span> Basket insights</a>
+          <a class="nav-item active" href="/dashboard"><span class="nav-icon">01</span> Overview</a>
+          <a class="nav-item" href="#performance"><span class="nav-icon">02</span> Sales &amp; categories</a>
+          <a class="nav-item" href="#channels"><span class="nav-icon">03</span> Channels</a>
+          <a class="nav-item" href="#customer-segments"><span class="nav-icon">04</span> Customers</a>
+          <a class="nav-item" href="#baskets"><span class="nav-icon">05</span> Basket patterns</a>
         </nav>
         <div class="sidebar-bottom">
           <div class="data-note"><span class="pulse"></span><div><b>DATA CONNECTOR</b><small id="connector-state">Checking source…</small></div></div>
-          <a class="nav-item muted" href="/">‹ &nbsp; Price checker</a>
+          <a class="nav-item muted" href="/">← &nbsp; Price checker</a>
         </div>
       </aside>
 
       <main class="main-content">
         <header class="topbar">
-          <div class="breadcrumb">Workspace <span>/</span> <b>Overview</b></div>
-          <div class="topbar-right"><span class="live-dot"></span><span id="updated-label">Waiting for data</span><span class="avatar">A</span></div>
+          <div class="breadcrumb">Omni Chain <span>/</span> <b>Research dashboard</b></div>
+          <div class="topbar-right"><span class="status-dot"></span><span id="updated-label">Waiting for data</span></div>
         </header>
 
         <section class="page-heading">
-          <div><div class="eyebrow">RETAIL PERFORMANCE</div><h1>Executive overview</h1><p>One view of sales, customers and product performance.</p></div>
-          <button class="refresh-button" id="refresh-button" type="button"><span>↻</span> Refresh data</button>
+          <div><div class="eyebrow">H&amp;M · PERSONALIZED FASHION RECOMMENDATIONS</div><h1>Retail, by channel.</h1><p>Transaction trends across stores, online, and H&amp;M product groups.</p></div>
+          <button class="refresh-button" id="refresh-button" type="button"><span>↻</span> Reload report</button>
         </section>
 
         <section class="filter-bar" aria-label="Dashboard filters">
-          <div class="filter-title"><span>☷</span> FILTERS</div>
+          <div class="filter-title"><span>⌕</span> FILTER BY</div>
           <label>From <input id="start-date" type="date" /></label>
           <label>To <input id="end-date" type="date" /></label>
           <label>Channel <select id="channel-filter"><option value="">All channels</option></select></label>
@@ -58,12 +56,12 @@
           <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon violet">▤</span><span class="kpi-caption">BASKETS (PROXY)</span><span class="kpi-more">···</span></div><strong id="kpi-orders" class="kpi-value">—</strong><small>Customer-day-channel groups, not receipt IDs</small></article>
           <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon amber">▱</span><span class="kpi-caption">ITEM ROWS</span><span class="kpi-more">···</span></div><strong id="kpi-units" class="kpi-value">—</strong><small>One item assumed per source row</small></article>
           <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon blue">◎</span><span class="kpi-caption">CUSTOMERS</span><span class="kpi-more">···</span></div><strong id="kpi-customers" class="kpi-value">—</strong><small>Distinct customer IDs</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon pink">↗</span><span class="kpi-caption">AVERAGE BASKET (PROXY)</span><span class="kpi-more">···</span></div><strong id="kpi-aov" class="kpi-value">—</strong><small>Sales index divided by proxy baskets</small></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon pink">↗</span><span class="kpi-caption">AVERAGE BASKET (PROXY)</span><span class="kpi-more">···</span></div><strong id="kpi-aov" class="kpi-value">—</strong><small>Normalized price units per proxy basket</small></article>
         </section>
 
         <section class="chart-grid" id="performance">
           <article class="panel revenue-panel">
-            <div class="panel-heading"><div><h2>Sales index trend</h2><p>Daily sum of normalized item price values</p></div><span class="panel-chip">DAILY</span></div>
+            <div class="panel-heading"><div><h2>Sales index trend</h2><p>Daily index · 14 most recent days in view</p></div><span class="panel-chip">DAILY</span></div>
             <div id="revenue-chart" class="chart-area"><div class="chart-empty">Waiting for curated transaction data</div></div>
           </article>
           <article class="panel category-panel">
@@ -73,22 +71,29 @@
         </section>
 
         <section class="lower-grid">
-          <article class="panel channel-panel" id="customers">
+          <article class="panel channel-panel" id="channels">
             <div class="panel-heading"><div><h2>Channel mix</h2><p>Sales index and proxy basket count by channel</p></div></div>
             <div id="channel-table" class="table-wrap"><div class="chart-empty">Waiting for curated transaction data</div></div>
           </article>
           <article class="panel basket-panel" id="baskets">
-            <div class="panel-heading"><div><h2>Basket insights</h2><p>Products appearing together</p></div><span class="panel-chip">ASSOCIATION</span></div>
+            <div class="panel-heading"><div><h2>Basket patterns</h2><p>Products appearing together on selected dates</p></div><span class="panel-chip">DATE SAMPLE</span></div>
             <div id="basket-list" class="basket-list"><div class="chart-empty">Basket rules will appear after analytics are published.</div></div>
+            <p class="panel-footnote">Rules use five calendar dates per month across the full period (minimum support 0.01%, confidence 10%, lift 1.0). A basket is a customer–date–channel proxy, not a receipt.</p>
           </article>
         </section>
 
-        <section class="forecast-panel panel">
-          <div class="forecast-symbol">↗</div><div><div class="eyebrow">DEMAND OUTLOOK</div><h2>Forecasting will appear when evaluated</h2><p>Forecast charts are shown only after the team publishes a model with its validation metrics.</p></div><span class="forecast-badge">NOT AVAILABLE</span>
+        <section class="panel rfm-panel" id="customer-segments">
+          <div class="panel-heading"><div><h2>Customer segments</h2><p>Relative recency, frequency and normalized sales value</p></div><span class="panel-chip" id="rfm-asof">RFM SUMMARY</span></div>
+          <div id="segment-chart" class="segment-grid"><div class="chart-empty">Customer segments will appear after the RFM analysis is published.</div></div>
+          <p class="panel-footnote">Segments rank historical behavior; they are descriptive groups, not churn predictions or forecast customer value.</p>
         </section>
-        <footer>Omni Chain · Academic retail analytics project <span>Metrics are calculated from the curated transaction export.</span></footer>
+
+        <section class="forecast-panel panel">
+          <div class="forecast-symbol" aria-hidden="true">↗</div><div><div class="eyebrow">FORECASTING</div><h2>No validated forecast yet</h2><p>We’ll show a forecast after a model is tested against held-out transaction history.</p></div><span class="forecast-badge">NOT EVALUATED</span>
+        </section>
+        <footer><span>Source: H&amp;M Personalized Fashion Recommendations · Kaggle</span><span>Normalized price index · Basket rules use a date sample; basket IDs are proxies.</span></footer>
       </main>
     </div>
-    <script src="/static/dashboard.js" defer></script>
+    <script src="/static/dashboard.js?v=5" defer></script>
   </body>
 </html>

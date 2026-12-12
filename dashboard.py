@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+from bisect import bisect_left
 from collections import defaultdict
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -11,6 +12,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from dotenv import load_dotenv
+from dashboard_index import load_date_index
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -24,6 +26,9 @@ ASSOCIATIONS_PATH = Path(
 )
 CURRENCY = os.getenv("DASHBOARD_CURRENCY", "").strip().upper() or None
 VALUE_UNIT = os.getenv("DASHBOARD_VALUE_UNIT", "normalized price units").strip() or (CURRENCY or "value units")
+SUMMARY_CACHE_PATH = BASE_DIR / "data" / "analytics" / "dashboard_summary.json"
+DATE_INDEX_PATH = BASE_DIR / "data" / "analytics" / "dashboard_date_index.json"
+RFM_SUMMARY_PATH = BASE_DIR / "data" / "analytics" / "customer_rfm.summary.json"
 REQUIRED_COLUMNS = {
     "order_id",
     "customer_id",
@@ -55,6 +60,34 @@ def _load_association_rules() -> list[dict[str, Any]]:
     if not isinstance(payload, list):
         raise HTTPException(status_code=503, detail="Association analysis output must be a JSON list.")
     return [rule for rule in payload if isinstance(rule, dict)]
+
+
+def _load_customer_segments() -> dict[str, Any]:
+    """Load the compact RFM segment summary without exposing customer-level rows."""
+    if not RFM_SUMMARY_PATH.is_file():
+        return {"status": "not_available", "as_of": None, "customer_count": 0, "segments": []}
+    try:
+        payload = json.loads(RFM_SUMMARY_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=503, detail="Customer segment summary is unreadable.") from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("segments"), dict):
+        raise HTTPException(status_code=503, detail="Customer segment summary has an invalid format.")
+
+    segments = []
+    for name, count in payload["segments"].items():
+        if not isinstance(name, str) or not isinstance(count, int) or count < 0:
+            raise HTTPException(status_code=503, detail="Customer segment counts are invalid.")
+        segments.append({"segment": name, "customers": count})
+    segments.sort(key=lambda row: (-row["customers"], row["segment"]))
+    customer_count = payload.get("customer_count", sum(row["customers"] for row in segments))
+    if not isinstance(customer_count, int) or customer_count < 0:
+        raise HTTPException(status_code=503, detail="Customer count is invalid.")
+    return {
+        "status": "ready",
+        "as_of": payload.get("as_of"),
+        "customer_count": customer_count,
+        "segments": segments,
+    }
 
 
 def build_dashboard_summary(
@@ -89,8 +122,25 @@ def build_dashboard_summary(
     )
     category_orders: dict[str, set[str]] = defaultdict(set)
     channel_orders: dict[str, set[str]] = defaultdict(set)
+    date_index = load_date_index(transactions_path, DATE_INDEX_PATH) if (start_date or end_date) else None
+    indexed_offset = 0
+    if date_index and start_date:
+        date_position = bisect_left(date_index["dates"], start_date.isoformat())
+        indexed_offset = (
+            date_index["offsets"][date_position]
+            if date_position < len(date_index["dates"])
+            else date_index["source_size"]
+        )
+
     available_channels: set[str] = set()
     available_categories: set[str] = set()
+    if date_index and SUMMARY_CACHE_PATH.is_file():
+        try:
+            full_filters = json.loads(SUMMARY_CACHE_PATH.read_text(encoding="utf-8")).get("available_filters", {})
+            available_channels.update(full_filters.get("channels", []))
+            available_categories.update(full_filters.get("categories", []))
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
     seen_filtered_orders: set[str] = set()
 
     try:
@@ -104,8 +154,15 @@ def build_dashboard_summary(
                     detail=f"Curated transaction export is missing required columns: {', '.join(sorted(missing))}.",
                 )
 
+            if date_index and indexed_offset:
+                fieldnames = reader.fieldnames
+                source.seek(indexed_offset)
+                reader = csv.DictReader(source, fieldnames=fieldnames)
+
             for row in reader:
                 row_date = date.fromisoformat(row["transaction_date"][:10])
+                if date_index and end_date and row_date > end_date:
+                    break
                 row_channel = (row.get("channel") or "").strip() or "Unspecified"
                 row_category = (row.get("category") or "").strip() or "Uncategorized"
                 available_channels.add(row_channel)
@@ -204,6 +261,7 @@ def build_dashboard_summary(
             for name, values in sorted(channel_totals.items(), key=lambda item: -item[1]["revenue"])
         ],
         "association_rules": rules[:10],
+        "customer_segments": _load_customer_segments(),
         "forecast": {"status": "not_available", "message": "No evaluated forecast has been published yet."},
         "source": "curated transaction export",
     }
@@ -220,7 +278,21 @@ def dashboard_summary(
     end_date = _parse_date(end_date_value, "end_date")
     if start_date and end_date and start_date > end_date:
         raise HTTPException(status_code=422, detail="start_date must be on or before end_date.")
-    return build_dashboard_summary(
+    is_unfiltered = not any((start_date, end_date, channel, category))
+    if is_unfiltered and TRANSACTIONS_PATH.is_file() and SUMMARY_CACHE_PATH.is_file():
+        try:
+            source_modified = TRANSACTIONS_PATH.stat().st_mtime_ns
+            if ASSOCIATIONS_PATH.is_file():
+                source_modified = max(source_modified, ASSOCIATIONS_PATH.stat().st_mtime_ns)
+            if SUMMARY_CACHE_PATH.stat().st_mtime_ns >= source_modified:
+                cached = json.loads(SUMMARY_CACHE_PATH.read_text(encoding="utf-8"))
+                if isinstance(cached, dict) and cached.get("status") == "ready":
+                    cached["customer_segments"] = _load_customer_segments()
+                    return cached
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    summary = build_dashboard_summary(
         TRANSACTIONS_PATH,
         ASSOCIATIONS_PATH,
         start_date=start_date,
@@ -228,3 +300,14 @@ def dashboard_summary(
         channel=channel,
         category=category,
     )
+    if is_unfiltered:
+        try:
+            SUMMARY_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            SUMMARY_CACHE_PATH.write_text(
+                json.dumps(summary, ensure_ascii=False, allow_nan=False),
+                encoding="utf-8",
+            )
+        except OSError:
+            # The dashboard remains usable when the local cache cannot be written.
+            pass
+    return summary

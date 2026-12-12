@@ -1,8 +1,7 @@
 const number = new Intl.NumberFormat("en-IN");
 let currencyCode = "";
-let valueUnit = "";
 function money(value) {
-  if (!currencyCode) return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }).format(value || 0)} ${valueUnit}`.trim();
+  if (!currencyCode) return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value || 0);
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: currencyCode, maximumFractionDigits: 0 }).format(value || 0);
 }
 const fields = {
@@ -105,9 +104,30 @@ function renderRules(rules) {
   root.innerHTML = rules.slice(0, 6).map((rule) => {
     const antecedents = Array.isArray(rule.antecedents) ? rule.antecedents.join(", ") : rule.antecedents;
     const consequents = Array.isArray(rule.consequents) ? rule.consequents.join(", ") : rule.consequents;
-    const percent = (value) => `${(Number(value || 0) * 100).toFixed(1)}%`;
+    const percent = (value) => `${(Number(value || 0) * 100).toFixed(2)}%`;
     return `<div class="rule-card"><div class="rule-products">${escapeHtml(antecedents || "Item set")}<span>→</span>${escapeHtml(consequents || "Associated item")}</div><div class="rule-metrics"><span>Support <b>${percent(rule.support)}</b></span><span>Confidence <b>${percent(rule.confidence)}</b></span><span>Lift <b>${Number(rule.lift || 0).toFixed(2)}</b></span></div></div>`;
   }).join("");
+}
+
+function renderSegments(data) {
+  const root = document.getElementById("segment-chart");
+  const segments = Array.isArray(data.segments) ? data.segments : [];
+  if (data.status !== "ready" || !segments.length) {
+    root.innerHTML = '<div class="chart-empty">Customer segment output is not available.</div>';
+    document.getElementById("rfm-asof").textContent = "RFM SUMMARY";
+    return;
+  }
+  const total = Number(data.customer_count) || segments.reduce((sum, row) => sum + (Number(row.customers) || 0), 0);
+  const maxCount = Math.max(...segments.map((row) => Number(row.customers) || 0), 1);
+  root.innerHTML = segments.map((row) => {
+    const count = Number(row.customers) || 0;
+    const share = total ? (count / total) * 100 : 0;
+    const width = Math.max(1, (count / maxCount) * 100);
+    const className = String(row.segment || "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/(^-|-$)/g, "");
+    return `<article class="segment-card ${escapeHtml(className)}"><div class="segment-top"><span class="segment-name">${escapeHtml(row.segment)}</span><strong class="segment-count">${number.format(count)}</strong></div><small class="segment-share">${share.toFixed(1)}% of customers</small><div class="segment-track"><div class="segment-fill" style="width:${width}%"></div></div></article>`;
+  }).join("");
+  const asOf = data.as_of ? new Date(`${data.as_of}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Available";
+  document.getElementById("rfm-asof").textContent = `AS OF ${asOf}`;
 }
 
 function updateFilterOptions(available) {
@@ -115,32 +135,44 @@ function updateFilterOptions(available) {
   fillOptions(fields.category, available.categories || [], "categories");
 }
 
+function setConnectionState(connected, message) {
+  document.getElementById("connector-state").textContent = message;
+  document.querySelector(".pulse").classList.toggle("connected", connected);
+  document.querySelector(".status-dot").classList.toggle("connected", connected);
+}
+
 async function loadDashboard() {
   const refresh = document.getElementById("refresh-button");
+  const apply = document.getElementById("apply-filters");
+  const clear = document.getElementById("clear-filters");
   refresh.disabled = true;
+  apply.disabled = true;
+  clear.disabled = true;
   refresh.classList.add("loading");
-  setNotice("");
   const params = new URLSearchParams();
   if (fields.start.value) params.set("start_date", fields.start.value);
   if (fields.end.value) params.set("end_date", fields.end.value);
   if (fields.channel.value) params.set("channel", fields.channel.value);
   if (fields.category.value) params.set("category", fields.category.value);
+  const hasFilters = [...params.keys()].length > 0;
+  setNotice(hasFilters ? "Applying filters to the local transaction data… Keep this page open." : "Loading dashboard data…");
   try {
     const response = await fetch(`/api/dashboard/summary?${params.toString()}`, { headers: { Accept: "application/json" } });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail || "Dashboard data could not be loaded.");
+    setNotice("");
     currencyCode = payload.currency || "";
-    valueUnit = payload.value_unit || "value units";
     renderKpis(payload.kpis || {});
     renderRevenue(payload.revenue_series || []);
     renderCategories(payload.category_performance || []);
     renderChannels(payload.channel_performance || []);
     renderRules(payload.association_rules || []);
+    renderSegments(payload.customer_segments || {});
     updateFilterOptions(payload.available_filters || {});
-    document.getElementById("connector-state").textContent = "Curated data connected";
+    setConnectionState(true, "Curated H&M data connected");
     document.getElementById("updated-label").textContent = `Updated ${new Date(payload.generated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   } catch (error) {
-    document.getElementById("connector-state").textContent = "Waiting for data pipeline";
+    setConnectionState(false, "Waiting for data pipeline");
     document.getElementById("updated-label").textContent = "Data source unavailable";
     setNotice(error.message || "Curated data is not available yet.");
     renderKpis({});
@@ -148,8 +180,11 @@ async function loadDashboard() {
     renderCategories([]);
     renderChannels([]);
     renderRules([]);
+    renderSegments({});
   } finally {
     refresh.disabled = false;
+    apply.disabled = false;
+    clear.disabled = false;
     refresh.classList.remove("loading");
   }
 }
