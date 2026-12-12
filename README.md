@@ -23,7 +23,7 @@ All work reaches `main` through a reviewed pull request. See [docs/TEAM_WORKFLOW
 Python 3.11 or 3.12 is recommended.
 
 ```powershell
-git clone https://github.com/AkulSajith/omni-chain.git
+git clone https://github.com/AkulSajith/omni-chain-data-analytics.git
 cd omni-chain
 git switch <your-assigned-branch>
 
