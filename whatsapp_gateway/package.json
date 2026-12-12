@@ -14,7 +14,7 @@
   "type": "commonjs",
   "dependencies": {
     "@whiskeysockets/baileys": "^7.0.0-rc14",
-    "body-parser": "^2.3.0",
+    "body-parser": "^2.4.0",
     "express": "^5.2.1",
     "link-preview-js": "^3.2.0",
     "qrcode-terminal": "^0.12.0"
